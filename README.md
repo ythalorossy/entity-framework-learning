@@ -1,89 +1,97 @@
-# Repository Description
+# Entity Framework Learning
 
-This repository is dedicated to learning and implementing the Entity Framework. It includes examples and projects that demonstrate how to use Entity Framework for data access in .NET applications.
+Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)** and **Clean Architecture** patterns. Demonstrates real-world EF Core usage: composite keys, specification pattern, MediatR, AutoMapper, and proper layered architecture.
 
-Additionally, the repository incorporates Domain Driven Design (DDD) and Clean Architecture principles to ensure separation of concerns and improve maintainability. By structuring the codebase according to these architectural patterns, the repository aims to provide a robust foundation for scalable and maintainable software development.
+## Tech Stack
 
+| Component | Technology |
+|---|---|
+| Framework | .NET 8 |
+| ORM | Entity Framework Core |
+| CQRS | MediatR |
+| Mapping | AutoMapper |
+| Architecture | Clean Architecture + DDD |
 
-## Solution Architecture
+## Solution Structure
 
-- Your solution follows a Clean Architecture structure with four projects:
-  - `Api`: Presentation layer (Web API)
-  - `Application`: Use cases, commands, handlers, services
-  - `Domain`: Entities, value objects, interfaces, business rules
-  - `Infra` (or `Data`): EF Core DbContext, repository implementations
+```
+src/
+├── Api/              # Presentation layer (Web API)
+├── Application/      # Use cases, commands, handlers, services, DTOs
+├── Domain/           # Entities, value objects, interfaces, business rules
+└── Infra/            # EF Core DbContext, repositories, configuration
+```
 
-## Application Layer and MediatR
+**Key patterns demonstrated:**
+- **Clean Architecture** — strict layer separation (Api → Application → Domain ← Infra)
+- **MediatR** — CQRS-style command/query handling
+- **Specification Pattern** — composable, testable query logic
+- **AutoMapper** — DTO mapping to avoid exposing entities
+- **Domain Services** — logic spanning multiple entities
+- **Custom Exceptions** — hierarchical exception structure (NotFoundException, etc.)
 
-- Use cases like `CreateBlogCommand` and `CreatePostCommand` are implemented in the `Application` project using MediatR.
-- Handlers are injected with repository interfaces and domain services.
-- MediatR is registered in `Program.cs` using:
-  ```csharp
-  builder.Services.AddMediatR(cfg =>
-      cfg.RegisterServicesFromAssembly(typeof(CreateBlogCommand).Assembly));
-  ```
+## Getting Started
 
-## Dependency Injection and Service Registration
+### Prerequisites
+- .NET 8 SDK
+- SQL Server (or update connection string for another DB)
 
-- Repository interfaces are defined in the Domain layer and implemented in the Infra layer.
-- Services like `IBlogDomainService` are implemented in the Application layer.
-- All services and repositories must be registered in `Program.cs` of the `Api` project:
-  ```csharp
-  builder.Services.AddScoped<IBlogRepository<BlogId, Blog>, BlogRepository>();
-  builder.Services.AddScoped<IBlogDomainService, BlogDomainService>();
-  ```
+### Run
 
-## Domain Services
+```bash
+dotnet restore
+dotnet build
+dotnet run --project src/Api/Api.csproj
+```
 
-- Domain services are used when logic spans multiple entities and doesn’t belong to a single one.
-- Example: `IPostSchedulingService` checks if an author can schedule a post based on recent activity and blog limits.
-- Domain service interfaces can be placed in `Application/Interfaces/Services`, and implementations in `Application/Services`.
+### Run Tests
 
-## Exception Handling
+```bash
+dotnet test
+```
 
-- Custom exceptions like `AuthorNotFoundException` should inherit from a base `NotFoundException`:
-  ```csharp
-  public abstract class NotFoundException : Exception
-  {
-      protected NotFoundException(string entity, object key)
-          : base($"{entity} with key '{key}' was not found.") {}
-  }
-  ```
-- These should be placed in `Application/Exceptions`.
-- Controllers should catch and return appropriate HTTP responses (e.g., 404 for not found).
+## Key Concepts Covered
 
-## Entity Framework and Composite Keys
+### Entity Framework
+- Composite keys with `HasColumnName` fluent API
+- `FirstOrDefaultAsync` vs `FindAsync` for partial key lookups
+- Avoiding circular references with DTOs + AutoMapper
 
-- EF Core composite keys require all key parts in `FindAsync`.
-- Use `FirstOrDefaultAsync` with a predicate if you only have part of the key.
-- Example:
-  ```csharp
-  var author = await dbContext.Authors
-      .FirstOrDefaultAsync(a => a.Id == id);
-  ```
+### Clean Architecture
+- Repository interfaces in Domain layer
+- Implementations in Infra layer
+- Use cases/commands in Application layer
 
-## Circular Reference in JSON Responses
+### MediatR + CQRS
+- Commands: `CreateBlogCommand`, `CreatePostCommand`
+- Handlers injected with repository interfaces
+- Registered via `AddMediatR(cfg => ...)`
 
-- Avoid returning EF entities directly from controllers.
-- Use DTOs and AutoMapper to flatten and control the response shape.
-- Configure JSON to ignore cycles (optional quick fix):
-  ```csharp
-  builder.Services.AddControllers().AddJsonOptions(options =>
-      options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
-  ```
+### Domain Services
+- Used when logic spans multiple entities (e.g., `IPostSchedulingService`)
+- Placed in `Application/Interfaces/Services`
 
-## AutoMapper Setup
+### Specification Pattern
+- `ISpecification<T>` defined in Domain
+- `SpecificationEvaluator` applies specs to EF queries
+- Enables composable, testable query building
 
-- Install AutoMapper and register it in `Program.cs`:
-  ```csharp
-  builder.Services.AddAutoMapper(typeof(DomainToDtoProfile));
-  ```
-- Create DTOs in `Application/DTOs`.
-- Create mapping profiles in `Application/Mapping`.
+## API Endpoints
 
-## Specification Pattern
+Check `src/Api/` for controllers. Common patterns:
+- `POST /blogs` — create blog
+- `GET /blogs/{id}` — get blog
+- `POST /posts` — create post with domain validation
 
-- Define `ISpecification<T>` in the Domain layer.
-- Implement concrete specifications in Domain or Application.
-- Use a `SpecificationEvaluator` in the Infra layer to apply them to EF queries.
-- Handle nullability issues by aligning expression types or casting.
+## Dependency Injection
+
+All services registered in `Program.cs`:
+```csharp
+builder.Services.AddScoped<IBlogRepository<BlogId, Blog>, BlogRepository>();
+builder.Services.AddScoped<IBlogDomainService, BlogDomainService>();
+builder.Services.AddAutoMapper(typeof(DomainToDtoProfile));
+```
+
+---
+
+**YRoss** · [LinkedIn](https://www.linkedin.com/in/ythalorossy/) · [GitHub Profile](https://github.com/ythalorossy)
