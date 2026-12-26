@@ -6,7 +6,7 @@ Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)*
 
 | Component | Technology |
 |---|---|
-| Framework | .NET 8 |
+| Framework | .NET 9 |
 | ORM | Entity Framework Core |
 | CQRS | MediatR |
 | Mapping | AutoMapper |
