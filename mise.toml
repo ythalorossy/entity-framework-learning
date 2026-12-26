@@ -1,0 +1,52 @@
+[tools]
+dotnet = "9"
+
+[env]
+ASPNETCORE_ENVIRONMENT = "Development"
+
+[tasks.restore]
+description = "Restore NuGet packages"
+run = "dotnet restore"
+
+[tasks.build]
+description = "Build the solution"
+depends = ["restore"]
+sources = ["**/*.cs", "**/*.csproj", "**/*.sln"]
+run = "dotnet build --no-restore"
+
+[tasks.watch]
+description = "Run the app with hot reload"
+run = "dotnet watch run --project Api/Api.csproj"
+
+[tasks.test]
+description = "Run unit and integration tests"
+depends = ["build"]
+run = "dotnet test --no-build --verbosity normal"
+
+[tasks.format]
+description = "Format code using dotnet format"
+run = "dotnet format"
+
+[tasks."format:check"]
+description = "Verify code formatting without making changes"
+run = "dotnet format --verify-no-changes"
+
+[tasks.clean]
+description = "Clean build artifacts"
+run = "dotnet clean"
+
+[tasks.publish]
+description = "Publish a Release build"
+run = "dotnet publish Api/Api.csproj -c Release -o ./artifacts"
+
+[tasks.ci]
+description = "Run full CI validation (format check + tests)"
+depends = ["format:check", "test"]
+
+[tasks."ef:add"]
+description = "Add a new EF Core migration (usage: mise run ef:add MigrationName)"
+run = "dotnet ef migrations add --project Data/Data.csproj --startup-project Api/Api.csproj"
+
+[tasks."ef:update"]
+description = "Apply pending EF Core migrations to the database"
+run = "dotnet ef database update --project Data/Data.csproj --startup-project Api/Api.csproj"
