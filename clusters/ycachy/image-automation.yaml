@@ -1,0 +1,50 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: entity-framework-learning
+  namespace: flux-system
+spec:
+  image: ghcr.io/ythalorossy/entity-framework-learning
+  interval: 1m0s
+  secretRef:
+    name: ghcr-secret
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: entity-framework-learning
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: entity-framework-learning
+  filterTags:
+    pattern: '^(?P<ts>[0-9]{14})-[a-f0-9]+$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: entity-framework-learning
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: entity-framework-learning
+  git:
+    checkout:
+      ref:
+        branch: releases
+    commit:
+      author:
+        email: fluxcdbot@https://github.com
+        name: fluxcdbot
+      messageTemplate: 'chore(deploy): update entity-framework-learning to {{range .Changed.Changes}}{{.NewValue}}{{end}}'
+    push:
+      branch: releases
+  update:
+    path: ./clusters/ycachy
+    strategy: Setters
