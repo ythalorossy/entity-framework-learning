@@ -1,6 +1,6 @@
 # Entity Framework Learning
 
-Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)** and **Clean Architecture** patterns. Demonstrates real-world EF Core usage: composite keys, specification pattern, MediatR, AutoMapper, and proper layered architecture.
+Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)** and **Clean Architecture** patterns. Demonstrates real-world EF Core usage: composite keys, specification pattern, MediatR, Mapperly, and proper layered architecture.
 
 ## Tech Stack
 
@@ -9,7 +9,7 @@ Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)*
 | Framework | .NET 9 |
 | ORM | Entity Framework Core |
 | CQRS | MediatR |
-| Mapping | AutoMapper |
+| Mapping | Mapperly |
 | Architecture | Clean Architecture + DDD |
 
 ## Solution Structure
@@ -26,7 +26,7 @@ src/
 - **Clean Architecture** — strict layer separation (Api → Application → Domain ← Infra)
 - **MediatR** — CQRS-style command/query handling
 - **Specification Pattern** — composable, testable query logic
-- **AutoMapper** — DTO mapping to avoid exposing entities
+- **Mapperly** — source-generated DTO mapping to avoid exposing entities
 - **Domain Services** — logic spanning multiple entities
 - **Custom Exceptions** — hierarchical exception structure (NotFoundException, etc.)
 
@@ -55,7 +55,7 @@ dotnet test
 ### Entity Framework
 - Composite keys with `HasColumnName` fluent API
 - `FirstOrDefaultAsync` vs `FindAsync` for partial key lookups
-- Avoiding circular references with DTOs + AutoMapper
+- Avoiding circular references with DTOs + Mapperly
 
 ### Clean Architecture
 - Repository interfaces in Domain layer
@@ -89,7 +89,7 @@ All services registered in `Program.cs`:
 ```csharp
 builder.Services.AddScoped<IBlogRepository<BlogId, Blog>, BlogRepository>();
 builder.Services.AddScoped<IBlogDomainService, BlogDomainService>();
-builder.Services.AddAutoMapper(typeof(DomainToDtoProfile));
+builder.Services.AddSingleton<DomainToDtoMapper>();
 ```
 
 ---

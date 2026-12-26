@@ -1,8 +1,8 @@
 using Application.DTOs;
 using Application.Exceptions;
+using Application.Mappings;
 using Application.UseCases.Blogs;
 using Application.UseCases.Posts;
-using AutoMapper;
 using Domain.Blogs;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +13,11 @@ namespace Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public class BlogController(IMediator mediator, IMapper mapper)
+public class BlogController(IMediator mediator, DomainToDtoMapper mapper)
     : ControllerBase
 {
     private readonly IMediator _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
-    private readonly IMapper _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+    private readonly DomainToDtoMapper _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
 
     [HttpPost]
     [ProducesResponseType(typeof(BlogId), StatusCodes.Status200OK)]
@@ -34,7 +34,7 @@ public class BlogController(IMediator mediator, IMapper mapper)
     public async Task<IActionResult> GetBlog(string blogId)
     {
         var blog = await _mediator.Send(new GetBlog(blogId));
-        return Ok(_mapper.Map<BlogDto>(blog));
+        return Ok(_mapper.ToDto(blog));
     }
 
     [HttpGet]
@@ -49,6 +49,6 @@ public class BlogController(IMediator mediator, IMapper mapper)
         if (!posts.Any())
             throw new BlogNotFoundLayerException(parsedBlogId);
 
-        return Ok(_mapper.Map<IEnumerable<PostDto>>(posts));
+        return Ok(_mapper.ToDtos(posts));
     }
 }

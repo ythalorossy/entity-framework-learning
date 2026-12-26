@@ -23,7 +23,7 @@ builder.Services.AddDbContext<DataDbContext>();
 builder.Services.AddMemoryCache();
 builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(CreateBlog).Assembly));
-builder.Services.AddAutoMapper(typeof(DomainToDtoProfile));
+builder.Services.AddSingleton<DomainToDtoMapper>();
 
 // Repositories
 builder.Services.AddScoped<IBlogRepository<BlogId, Blog>, BlogRepository>();
