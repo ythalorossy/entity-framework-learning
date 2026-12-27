@@ -35,6 +35,34 @@ public class BlogControllerTests
     }
 
     [Test]
+    public async Task CreateBlog_BlankName_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/Blog",
+            new { id = (Guid?)null, name = "", siteUri = "https://blank-name.example.com" });
+
+        // Assert - the handler raises ValidationException -> 400
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.That(body, Does.Contain("Name is required"));
+    }
+
+    [Test]
+    public async Task CreateBlog_InvalidSiteUri_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/Blog",
+            new { id = (Guid?)null, name = "Bad URI Blog", siteUri = "" });
+
+        // Assert - the handler raises ValidationException -> 400
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.That(body, Does.Contain("SiteUri"));
+    }
+
+    [Test]
     public async Task CreateBlog_ValidPayload_ShouldReturnOkWithId()
     {
         // Act
@@ -152,6 +180,24 @@ public class BlogControllerTests
         Assert.That(posts, Has.Count.EqualTo(1));
         Assert.That(posts[0].GetProperty("title").GetString(), Is.EqualTo("A Post"));
         Assert.That(posts[0].GetProperty("blogId").GetGuid(), Is.EqualTo(blogId));
+    }
+
+    [Test]
+    public async Task GetPostsForBlog_BlogWithNoPosts_ShouldReturnEmptyArray()
+    {
+        // Arrange
+        var blogId = await CreateBlogAsync(_client, $"Empty Blog {Guid.NewGuid()}",
+            $"https://empty-{Guid.NewGuid()}.example.com");
+
+        // Act
+        var response = await _client.GetAsync($"/api/Blog/{blogId}/posts");
+
+        // Assert - an existing blog with no posts is a valid empty result, not a 404
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.That(json.RootElement.ValueKind, Is.EqualTo(JsonValueKind.Array));
+        Assert.That(json.RootElement.GetArrayLength(), Is.EqualTo(0));
     }
 
     [Test]

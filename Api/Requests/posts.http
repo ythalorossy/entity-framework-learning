@@ -1,0 +1,230 @@
+### Entity Framework Learn — Post endpoints
+###
+### Usage:
+###   1. Start the API:   dotnet run --project Api/Api.csproj
+###   2. Open this file in Rider, Visual Studio 17.9+, or the VS Code
+###      "REST Client" extension, and click the ▶ button next to a request.
+###
+### Run the three setup requests at the top in order — they capture the ids
+### that the post requests depend on.
+
+@baseUrl = http://localhost:5121
+
+
+### ── Setup ────────────────────────────────────────────────────────────────
+
+### 1. Create author
+# @name setupAuthor
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{
+  "name": "Grace Hopper",
+  "email": "grace.hopper@example.com"
+}
+
+> {%
+    client.test("Author created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+%}
+
+
+### 2. Create blog
+# @name setupBlog
+POST {{baseUrl}}/api/Blog
+Content-Type: application/json
+
+{
+  "id": null,
+  "name": "Post Endpoints Blog",
+  "siteUri": "https://post-endpoints.example.com"
+}
+
+> {%
+    client.test("Blog created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+%}
+
+
+### 3. Create category
+# @name setupCategory
+POST {{baseUrl}}/api/Category
+Content-Type: application/json
+
+{
+  "name": "EF Core"
+}
+
+> {%
+    client.test("Category created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+%}
+
+
+### ── Posts ────────────────────────────────────────────────────────────────
+
+### Create post — 200 OK, returns {"value":"<postId>"}
+# @name createPost
+POST {{baseUrl}}/api/Post
+Content-Type: application/json
+
+{
+  "blogId": "{{setupBlog.response.body.$.value}}",
+  "authorId": "{{setupAuthor.response.body.$.value}}",
+  "categoryId": "{{setupCategory.response.body.$.value}}",
+  "title": "Configuring composite keys",
+  "content": "How to model composite keys with the fluent API."
+}
+
+> {%
+    client.test("Post created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.value !== undefined, "Expected an id in response.body.value");
+    });
+%}
+
+
+### Duplicate post (same blog, author, category, title and content) — 409 Conflict
+### Run "Create post" above first.
+POST {{baseUrl}}/api/Post
+Content-Type: application/json
+
+{
+  "blogId": "{{setupBlog.response.body.$.value}}",
+  "authorId": "{{setupAuthor.response.body.$.value}}",
+  "categoryId": "{{setupCategory.response.body.$.value}}",
+  "title": "Configuring composite keys",
+  "content": "How to model composite keys with the fluent API."
+}
+
+> {%
+    client.test("Duplicate rejected", function () {
+        client.assert(response.status === 409, "Expected 409 but got " + response.status);
+        client.assert(response.body.message.includes("already exists"), "Unexpected message: " + response.body.message);
+    });
+%}
+
+
+### Create post — unknown blog id — 404 Not Found
+POST {{baseUrl}}/api/Post
+Content-Type: application/json
+
+{
+  "blogId": "11111111-1111-1111-1111-111111111111",
+  "authorId": "{{setupAuthor.response.body.$.value}}",
+  "categoryId": "{{setupCategory.response.body.$.value}}",
+  "title": "Orphan post",
+  "content": "References a blog that does not exist."
+}
+
+> {%
+    client.test("Unknown blog rejected", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+    });
+%}
+
+
+### Create post — unknown category id — 404 Not Found
+POST {{baseUrl}}/api/Post
+Content-Type: application/json
+
+{
+  "blogId": "{{setupBlog.response.body.$.value}}",
+  "authorId": "{{setupAuthor.response.body.$.value}}",
+  "categoryId": "11111111-1111-1111-1111-111111111111",
+  "title": "Orphan post",
+  "content": "References a category that does not exist."
+}
+
+> {%
+    client.test("Unknown category rejected", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+    });
+%}
+
+
+### Create post — malformed guid — 500 Internal Server Error
+### Guid.Parse throws on the raw string; this documents the current behaviour.
+POST {{baseUrl}}/api/Post
+Content-Type: application/json
+
+{
+  "blogId": "not-a-guid",
+  "authorId": "not-a-guid",
+  "categoryId": "not-a-guid",
+  "title": "Malformed ids",
+  "content": "The ids are not guids."
+}
+
+> {%
+    client.test("Malformed ids rejected", function () {
+        client.assert(response.status === 500, "Expected 500 but got " + response.status);
+    });
+%}
+
+
+### Clone post — 200 OK, returns a new post id
+# @name clonePost
+POST {{baseUrl}}/api/Post/clone
+Content-Type: application/json
+
+{
+  "postId": "{{createPost.response.body.$.value}}"
+}
+
+> {%
+    client.test("Post cloned", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.value !== undefined, "Expected an id in response.body.value");
+    });
+%}
+
+
+### Clone post — unknown id — 404 Not Found
+POST {{baseUrl}}/api/Post/clone
+Content-Type: application/json
+
+{
+  "postId": "11111111-1111-1111-1111-111111111111"
+}
+
+> {%
+    client.test("Unknown post not found", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+    });
+%}
+
+
+### Add category to post — 200 OK
+POST {{baseUrl}}/api/Post/{{createPost.response.body.$.value}}/categories
+Content-Type: application/json
+
+{
+  "postId": "{{createPost.response.body.$.value}}",
+  "categoryId": "{{setupCategory.response.body.$.value}}"
+}
+
+> {%
+    client.test("Category assigned", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+%}
+
+
+### Add category to post — unknown post — 404 Not Found
+POST {{baseUrl}}/api/Post/11111111-1111-1111-1111-111111111111/categories
+Content-Type: application/json
+
+{
+  "postId": "11111111-1111-1111-1111-111111111111",
+  "categoryId": "{{setupCategory.response.body.$.value}}"
+}
+
+> {%
+    client.test("Unknown post not found", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+    });
+%}

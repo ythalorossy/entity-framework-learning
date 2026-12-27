@@ -1,0 +1,58 @@
+### Entity Framework Learn — Category endpoints
+###
+### Usage:
+###   1. Start the API:   dotnet run --project Api/Api.csproj
+###   2. Open this file in Rider, Visual Studio 17.9+, or the VS Code
+###      "REST Client" extension, and click the ▶ button next to a request.
+
+@baseUrl = http://localhost:5121
+
+
+### Create category — 200 OK, returns {"value":"<categoryId>"}
+# @name createCategory
+POST {{baseUrl}}/api/Category
+Content-Type: application/json
+
+{
+  "name": "Architecture"
+}
+
+> {%
+    client.test("Created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.value !== undefined, "Expected an id in response.body.value");
+    });
+%}
+
+
+### Duplicate category (same name) — 400 Bad Request
+### Run "Create category" above first.
+POST {{baseUrl}}/api/Category
+Content-Type: application/json
+
+{
+  "name": "Architecture"
+}
+
+> {%
+    client.test("Duplicate rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.message.includes("already exists"), "Unexpected message: " + response.body.message);
+    });
+%}
+
+
+### Blank name — 400 Bad Request
+POST {{baseUrl}}/api/Category
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+> {%
+    client.test("Validation error returned", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.errors[0] === "Name is required.", "Unexpected error: " + response.body.errors[0]);
+    });
+%}

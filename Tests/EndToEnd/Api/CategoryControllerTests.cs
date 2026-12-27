@@ -55,4 +55,17 @@ public class CategoryControllerTests
         var body = await second.Content.ReadAsStringAsync();
         Assert.That(body, Does.Contain("already exists"));
     }
+
+    [Test]
+    public async Task CreateCategory_BlankName_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await _client.PostAsJsonAsync("/api/Category", new { name = "" });
+
+        // Assert - the validate service raises ValidationException -> 400
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.That(body, Does.Contain("Name is required"));
+    }
 }

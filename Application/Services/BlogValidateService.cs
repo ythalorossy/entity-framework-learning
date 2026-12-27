@@ -11,6 +11,9 @@ public class BlogValidateService(
     {
         ArgumentNullException.ThrowIfNull(blog);
 
+        if (string.IsNullOrWhiteSpace(blog.Name))
+            throw new ValidationException(["Name is required."]);
+
         var existingBlog = await blogRepository.GetBlogByNameAndUriAsync(blog.Name, blog.SiteUri);
 
         if (existingBlog != null)

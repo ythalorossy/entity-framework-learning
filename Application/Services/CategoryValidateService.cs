@@ -11,6 +11,9 @@ public class CategoryValidateService(
     {
         ArgumentNullException.ThrowIfNull(category);
 
+        if (string.IsNullOrWhiteSpace(category.Name))
+            throw new ValidationException(["Name is required."]);
+
         var existingCategory = await categoryRepository.GetByNameAsync(category.Name);
 
         if (existingCategory != null)

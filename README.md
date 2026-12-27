@@ -53,6 +53,18 @@ dotnet build
 dotnet run --project Api/Api.csproj
 ```
 
+The API listens on `http://localhost:5121` by default.
+
+### Try the Endpoints
+
+Ready-made request files live in [`Api/Requests/`](Api/Requests/) — they work in
+Rider, Visual Studio 17.9+ and the VS Code REST Client extension.
+
+```bash
+dotnet run --project Api/Api.csproj
+# then open Api/Requests/authors.http and click ▶ next to a request
+```
+
 ### Run Tests
 
 ```bash
@@ -68,6 +80,7 @@ The `Tests` project covers the API at three levels:
 | **Unit** | `Tests/Unit/` | A single use case handler, dependencies mocked with Moq | None |
 | **Integration** | `Tests/Integration/` | Handler + real EF Core repository | EF Core InMemory |
 | **End-to-End** | `Tests/EndToEnd/` | Full HTTP pipeline via `WebApplicationFactory` — routing, model binding, MediatR, global exception middleware | EF Core InMemory |
+| **Manual** | `Api/Requests/` | `.http` request files for exploring the API by hand | Any |
 
 End-to-end tests boot the real `Program.cs` pipeline and swap the SQL Server
 registration for an isolated in-memory database, so no external database is

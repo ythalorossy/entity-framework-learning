@@ -46,9 +46,8 @@ public class BlogController(IMediator mediator, DomainToDtoMapper mapper)
 
         var posts = await _mediator.Send(new GetPostsForBlog(new BlogId(parsedBlogId)));
 
-        if (!posts.Any())
-            throw new BlogNotFoundLayerException(parsedBlogId);
-
+        // A missing blog is reported by the handler as BlogNotFoundLayerException.
+        // A blog that exists but has no posts is a valid, empty result.
         return Ok(_mapper.ToDtos(posts));
     }
 }
