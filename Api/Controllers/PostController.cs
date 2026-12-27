@@ -22,7 +22,7 @@ public class PostController(IMediator mediator) : Controller
         var postId = await mediator.Send(command);
         return Ok(postId);
     }
-    
+
     [HttpPost]
     [Route("{postId}/categories")]
     public async Task<IActionResult> AddCategory(string postId, [FromBody] AddCategoryToPost command)

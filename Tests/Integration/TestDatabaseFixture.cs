@@ -29,6 +29,6 @@ public class TestDatabaseFixture
         context.Database.EnsureDeleted();
     }
 
-    protected DataDbContext CreateContext() 
+    protected DataDbContext CreateContext()
         => new DataDbContext(Options);
 }
