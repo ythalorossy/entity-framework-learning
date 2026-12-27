@@ -4,5 +4,5 @@ namespace Application.Interfaces;
 
 public interface IAuthorValidateService
 {
-    void ValidateAuthor(Author author);
+    Task ValidateAuthor(Author author);
 }

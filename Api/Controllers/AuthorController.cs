@@ -11,19 +11,11 @@ public class AuthorController(IMediator mediator) : Controller
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAuthor command)
     {
-        try
-        {
-            var authorId = await mediator.Send(command);
-            return Ok(authorId);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            // Optional: log the exception
-            return StatusCode(500, new { message = "An unexpected error occurred.", ex });
-        }
+        // Exceptions are handled centrally by GlobalExceptionHandlingMiddleware:
+        //   InvalidOperationException -> 409 Conflict
+        //   ValidationException       -> 400 Bad Request
+        //   anything else             -> 500 Internal Server Error
+        var authorId = await mediator.Send(command);
+        return Ok(authorId);
     }
 }

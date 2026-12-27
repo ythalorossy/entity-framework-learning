@@ -4,5 +4,5 @@ namespace Application.Interfaces;
 
 public interface IBlogValidateService
 {
-    void ValidateBlog(Blog blog);
+    Task ValidateBlog(Blog blog);
 }

@@ -18,7 +18,7 @@ public class CreateAuthorHandler(
 
         var author = new Author(authorId, name, email);
 
-        authorValidateService.ValidateAuthor(author);
+        await authorValidateService.ValidateAuthor(author);
 
         await authorRepository.AddAuthorAsync(author);
         return authorId;

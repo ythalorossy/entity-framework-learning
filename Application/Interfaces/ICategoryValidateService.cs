@@ -4,5 +4,5 @@ namespace Application.Interfaces;
 
 public interface ICategoryValidateService
 {
-    void ValidateCategory(Category category);
+    Task ValidateCategory(Category category);
 }

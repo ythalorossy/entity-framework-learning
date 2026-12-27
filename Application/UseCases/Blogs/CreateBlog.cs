@@ -14,8 +14,8 @@ public class CreateBlogHandler(
     public async Task<BlogId> Handle(CreateBlog request, CancellationToken cancellationToken)
     {
         var blogId = BlogId.New();
-        var blog = new Blog(BlogId.New(), request.Name, new Uri(request.SiteUri));
-        blogValidateService.ValidateBlog(blog);
+        var blog = new Blog(blogId, request.Name, new Uri(request.SiteUri));
+        await blogValidateService.ValidateBlog(blog);
         await blogRepository.AddBlogAsync(blog);
         return blogId;
     }

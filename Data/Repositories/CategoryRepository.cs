@@ -16,7 +16,7 @@ public class CategoryRepository(DataDbContext dataDbContext) : ICategoryReposito
         return Task.CompletedTask;
     }
 
-    public async Task<Category> GetByIdAsync(CategoryId requestCategoryId)
+    public async Task<Category?> GetByIdAsync(CategoryId requestCategoryId)
     {
         return await dataDbContext.Categories.FindAsync(requestCategoryId);
     }

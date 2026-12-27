@@ -36,12 +36,15 @@ public class Post(PostId id, string title, string content) : Entity<PostId>(id)
     public Post SetAuthor(Author author)
     {
         Author = author;
+        AuthorId = author.Id;
+        AuthorEmail = author.Email;
         return this;
     }
 
     public Post SetBlog(Blog blog)
     {
         Blog = blog;
+        BlogId = blog.Id;
         return this;
     }
 
@@ -51,7 +54,10 @@ public class Post(PostId id, string title, string content) : Entity<PostId>(id)
 
     public Post SetCategory(Category category)
     {
+        ArgumentNullException.ThrowIfNull(category);
+
         Category = category;
+        CategoryId = category.Id;
         return this;
     }
 }

@@ -9,6 +9,7 @@ using Data.Repositories;
 using Domain.Authors;
 using Domain.Blogs;
 using Domain.Categories;
+using Microsoft.EntityFrameworkCore;
 using Domain.Posts;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,7 +20,19 @@ builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 builder.Services.AddTransient<GlobalExceptionHandlingMiddleware>(); // Register the global exception handling middleware
 builder.Services.AddOpenApi(); // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddDbContext<DataDbContext>();
+builder.Services.AddDbContext<DataDbContext>((serviceProvider, options) =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var connectionString = configuration.GetConnectionString("DefaultConnection")
+                           ?? throw new InvalidOperationException(
+                               "Connection string 'DefaultConnection' is not configured.");
+
+    options.UseSqlServer(connectionString, sqlOptions =>
+        sqlOptions.EnableRetryOnFailure(
+            10,
+            TimeSpan.FromSeconds(30),
+            null));
+});
 builder.Services.AddMemoryCache();
 builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(CreateBlog).Assembly));

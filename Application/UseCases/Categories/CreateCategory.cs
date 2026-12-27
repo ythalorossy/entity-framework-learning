@@ -16,7 +16,7 @@ public class CreateCategoryHandler(
         var categoryId = CategoryId.New();
         var category = new Category(categoryId, request.Name);
 
-        categoryValidateService.ValidateCategory(category);
+        await categoryValidateService.ValidateCategory(category);
 
         await categoryRepository.AddAsync(category);
         return categoryId;
