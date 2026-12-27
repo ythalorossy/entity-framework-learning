@@ -2,9 +2,8 @@ name: Build and Push .NET Image
 
 on:
   push:
-    branches: ["releases"]
+    branches: ["main"]
     paths-ignore:
-      - "clusters/**"
       - "**.md"
   workflow_dispatch:
 
