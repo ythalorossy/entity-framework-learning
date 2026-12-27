@@ -7,7 +7,7 @@ namespace Tests.Integration;
 
 public class TestDatabaseFixture
 {
-    private DbContextOptions<DataDbContext> Options { get; set; }
+    private DbContextOptions<DataDbContext> Options { get; set; } = null!;
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
@@ -29,6 +29,6 @@ public class TestDatabaseFixture
         context.Database.EnsureDeleted();
     }
 
-    protected DataDbContext CreateContext() 
+    protected DataDbContext CreateContext()
         => new DataDbContext(Options);
 }

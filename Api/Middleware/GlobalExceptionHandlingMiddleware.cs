@@ -42,7 +42,18 @@ public class GlobalExceptionHandlingMiddleware(
                 response.Errors = ex.Errors;
                 break;
 
+            case NotFoundException ex:
+                context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                response.Message = ex.Message;
+                break;
+
             case ApplicationLayerException ex:
+                context.Response.StatusCode = (int)HttpStatusCode.Conflict;
+                response.Message = ex.Message;
+                break;
+
+            case InvalidOperationException ex:
+                // Raised by the domain/validation services when a uniqueness rule is violated.
                 context.Response.StatusCode = (int)HttpStatusCode.Conflict;
                 response.Message = ex.Message;
                 break;

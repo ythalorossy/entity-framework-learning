@@ -7,13 +7,16 @@ namespace Application.Services;
 public class BlogValidateService(
     IBlogRepository<BlogId, Blog> blogRepository) : IBlogValidateService
 {
-    public void ValidateBlog(Blog blog)
+    public async Task ValidateBlog(Blog blog)
     {
         ArgumentNullException.ThrowIfNull(blog);
 
-        var existingBlog = blogRepository.GetBlogByNameAndUriAsync(blog.Name, blog.SiteUri);
+        if (string.IsNullOrWhiteSpace(blog.Name))
+            throw new ValidationException(["Name is required."]);
 
-        if (existingBlog.Result != null)
+        var existingBlog = await blogRepository.GetBlogByNameAndUriAsync(blog.Name, blog.SiteUri);
+
+        if (existingBlog != null)
             throw new ValidationException(["A blog with the same name and URI already exists."]);
     }
 }

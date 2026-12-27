@@ -17,6 +17,9 @@ public class GetBlogHandler(IBlogRepository<BlogId, Blog> blogRepository) : IReq
 
         var blog = await blogRepository.GetBlogByIdAsync(blogId);
 
+        if (blog is null)
+            throw new BlogNotFoundLayerException(blogId.Value);
+
         return blog;
     }
 }

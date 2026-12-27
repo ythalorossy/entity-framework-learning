@@ -7,13 +7,16 @@ namespace Application.Services;
 public class CategoryValidateService(
     ICategoryRepository categoryRepository) : ICategoryValidateService
 {
-    public void ValidateCategory(Category category)
+    public async Task ValidateCategory(Category category)
     {
         ArgumentNullException.ThrowIfNull(category);
 
-        var existingCategory = categoryRepository.GetByNameAsync(category.Name);
+        if (string.IsNullOrWhiteSpace(category.Name))
+            throw new ValidationException(["Name is required."]);
 
-        if (existingCategory.Result != null)
+        var existingCategory = await categoryRepository.GetByNameAsync(category.Name);
+
+        if (existingCategory != null)
             throw new ValidationException(["A category with the same name already exists."]);
     }
 }

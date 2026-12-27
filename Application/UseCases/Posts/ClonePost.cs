@@ -18,6 +18,7 @@ public class ClonePostHandler(IPostRepository<PostId, Post> postRepository) : IR
         var postClone = new Post(PostId.New(), $"Cloned - {postToBeCloned.Title}", postToBeCloned.Content);
         postClone.SetAuthor(postToBeCloned.Author);
         postClone.SetBlog(postToBeCloned.Blog);
+        postClone.SetCategory(postToBeCloned.Category);
         postClone.ClonedFrom = postToBeCloned;
 
         await postRepository.AddPostAsync(postClone);

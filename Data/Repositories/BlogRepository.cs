@@ -34,11 +34,10 @@ public class BlogRepository(DataDbContext dataDbContext) : IBlogRepository<BlogI
             .ToListAsync();
     }
 
-    public async Task<Blog> GetBlogByIdAsync(BlogId id)
+    public async Task<Blog?> GetBlogByIdAsync(BlogId id)
     {
         return await dataDbContext.Blogs
-                   .FindAsync(id)
-               ?? throw new InvalidOperationException($"Blog with id {id} not found.");
+                   .FindAsync(id);
     }
 
     public async Task<Blog> UpdateBlogAsync(Blog blog)

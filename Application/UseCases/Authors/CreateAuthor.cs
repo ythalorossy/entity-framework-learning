@@ -15,10 +15,10 @@ public class CreateAuthorHandler(
         var authorId = AuthorId.New();
         var name = request.Name;
         var email = request.Email;
-        
+
         var author = new Author(authorId, name, email);
 
-        authorValidateService.ValidateAuthor(author);
+        await authorValidateService.ValidateAuthor(author);
 
         await authorRepository.AddAuthorAsync(author);
         return authorId;

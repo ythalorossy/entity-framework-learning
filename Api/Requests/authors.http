@@ -1,0 +1,94 @@
+### Entity Framework Learn — Author endpoints
+###
+### Usage:
+###   1. Start the API:   dotnet run --project Api/Api.csproj
+###   2. Open this file in Rider, Visual Studio 17.9+, or the VS Code
+###      "REST Client" extension, and click the ▶ button next to a request.
+###
+### The default `dotnet run` profile listens on http://localhost:5121 and does
+### NOT redirect to HTTPS (the https port cannot be resolved in that profile).
+### If you run the "https" profile instead, change @baseUrl to
+### https://localhost:7235 and make sure the dev cert is trusted:
+###   dotnet dev-certs https --trust
+
+@baseUrl = http://localhost:5121
+
+
+### Create author — 200 OK, returns {"value":"<authorId>"}
+# @name createAuthor
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{
+  "name": "Ada Lovelace",
+  "email": "ada.lovelace@example.com"
+}
+
+> {%
+    client.test("Created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.value !== undefined, "Expected an id in response.body.value");
+    });
+%}
+
+
+### Duplicate author (same name + email) — 409 Conflict
+### Run "Create author" above first.
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{
+  "name": "Ada Lovelace",
+  "email": "ada.lovelace@example.com"
+}
+
+> {%
+    client.test("Duplicate rejected", function () {
+        client.assert(response.status === 409, "Expected 409 but got " + response.status);
+        client.assert(response.body.message.includes("already exists"), "Unexpected message: " + response.body.message);
+    });
+%}
+
+
+### Blank name and email — 400 Bad Request
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": ""
+}
+
+> {%
+    client.test("Validation errors returned", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.errors.length === 2, "Expected 2 errors, got " + response.body.errors.length);
+    });
+%}
+
+
+### Missing fields entirely — 400 Bad Request (ASP.NET model validation)
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{
+}
+
+> {%
+    client.test("Model validation rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+    });
+%}
+
+
+### Malformed JSON — 400 Bad Request
+POST {{baseUrl}}/api/Author
+Content-Type: application/json
+
+{ this is not valid json
+
+> {%
+    client.test("Malformed json rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+    });
+%}

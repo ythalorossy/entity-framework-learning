@@ -5,7 +5,7 @@ namespace Domain.Posts;
 
 public interface IPostRepository<in TId, TEntity> : IRepositorySpecification<Post>
 {
-    Task<TEntity> GetPostByIdAsync(TId id);
+    Task<TEntity?> GetPostByIdAsync(TId id);
 
     Task<IList<Post>> GetPostsForBlogAsync(BlogId blogId);
 

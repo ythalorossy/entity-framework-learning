@@ -40,13 +40,13 @@ public class PostRepository(DataDbContext dataDbContext)
             .ToListAsync();
     }
 
-    public async Task<Post> GetPostByIdAsync(PostId id) // Updated return type to match interface
+    public async Task<Post?> GetPostByIdAsync(PostId id) // Updated return type to match interface
     {
         return await dataDbContext.Posts
                    .Include(p => p.Author)
                    .Include(p => p.Blog)
-                   .FirstOrDefaultAsync(p => p.Id == id)
-               ?? throw new InvalidOperationException($"Post with ID {id} not found.");
+                   .Include(p => p.Category)
+                   .FirstOrDefaultAsync(p => p.Id == id);
     }
 
     public async Task<Post> UpdatePostAsync(Post post)

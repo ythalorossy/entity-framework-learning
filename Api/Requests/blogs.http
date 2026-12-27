@@ -1,0 +1,140 @@
+### Entity Framework Learn — Blog endpoints
+###
+### Usage:
+###   1. Start the API:   dotnet run --project Api/Api.csproj
+###   2. Open this file in Rider, Visual Studio 17.9+, or the VS Code
+###      "REST Client" extension, and click the ▶ button next to a request.
+
+@baseUrl = http://localhost:5121
+
+
+### Create blog — 200 OK, returns {"value":"<blogId>"}
+### The "id" property is optional; omit it to have the API generate one.
+# @name createBlog
+POST {{baseUrl}}/api/Blog
+Content-Type: application/json
+
+{
+  "id": null,
+  "name": "Entity Framework Blog",
+  "siteUri": "https://ef-blog.example.com"
+}
+
+> {%
+    client.test("Created", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.value !== undefined, "Expected an id in response.body.value");
+    });
+%}
+
+
+### Duplicate blog (same name + URI) — 400 Bad Request
+### Run "Create blog" above first.
+POST {{baseUrl}}/api/Blog
+Content-Type: application/json
+
+{
+  "id": null,
+  "name": "Entity Framework Blog",
+  "siteUri": "https://ef-blog.example.com"
+}
+
+> {%
+    client.test("Duplicate rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.message.includes("already exists"), "Unexpected message: " + response.body.message);
+    });
+%}
+
+
+### Create blog — blank name — 400 Bad Request
+POST {{baseUrl}}/api/Blog
+Content-Type: application/json
+
+{
+  "id": null,
+  "name": "",
+  "siteUri": "https://blank-name.example.com"
+}
+
+> {%
+    client.test("Blank name rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.errors[0] === "Name is required.", "Unexpected error: " + response.body.errors[0]);
+    });
+%}
+
+
+### Create blog — missing or invalid siteUri — 400 Bad Request
+POST {{baseUrl}}/api/Blog
+Content-Type: application/json
+
+{
+  "id": null,
+  "name": "Blog without a valid URI",
+  "siteUri": ""
+}
+
+> {%
+    client.test("Invalid uri rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.errors[0].includes("SiteUri"), "Unexpected error: " + response.body.errors[0]);
+    });
+%}
+
+
+### Get blog — 200 OK
+### Uses the id captured from the "Create blog" request above.
+GET {{baseUrl}}/api/Blog/{{createBlog.response.body.$.value}}
+
+> {%
+    client.test("Blog returned", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(response.body.name === "Entity Framework Blog", "Unexpected name: " + response.body.name);
+        client.assert(response.body.posts !== undefined, "Expected a posts array");
+    });
+%}
+
+
+### Get blog — invalid id format — 400 Bad Request
+GET {{baseUrl}}/api/Blog/not-a-guid
+
+> {%
+    client.test("Invalid id rejected", function () {
+        client.assert(response.status === 400, "Expected 400 but got " + response.status);
+        client.assert(response.body.errors[0] === "Invalid blog ID format", "Unexpected error: " + response.body.errors[0]);
+    });
+%}
+
+
+### Get blog — unknown id — 404 Not Found
+GET {{baseUrl}}/api/Blog/11111111-1111-1111-1111-111111111111
+
+> {%
+    client.test("Unknown blog not found", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+        client.assert(response.body.message.includes("was not found"), "Unexpected message: " + response.body.message);
+    });
+%}
+
+
+### Get posts for blog — 200 OK
+### Returns an empty array for a blog that has no posts yet.
+GET {{baseUrl}}/api/Blog/{{createBlog.response.body.$.value}}/posts
+
+> {%
+    client.test("Posts returned", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+        client.assert(Array.isArray(response.body), "Expected an array");
+    });
+%}
+
+
+### Get posts for blog — unknown blog — 404 Not Found
+GET {{baseUrl}}/api/Blog/11111111-1111-1111-1111-111111111111/posts
+
+> {%
+    client.test("Unknown blog not found", function () {
+        client.assert(response.status === 404, "Expected 404 but got " + response.status);
+    });
+%}
