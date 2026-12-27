@@ -15,33 +15,42 @@ Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)*
 ## Solution Structure
 
 ```
-src/
 ├── Api/              # Presentation layer (Web API)
 ├── Application/      # Use cases, commands, handlers, services, DTOs
 ├── Domain/           # Entities, value objects, interfaces, business rules
-└── Infra/            # EF Core DbContext, repositories, configuration
+├── Data/             # EF Core DbContext, repositories, configuration
+└── Tests/            # Unit, Integration and End-to-End tests
 ```
 
 **Key patterns demonstrated:**
-- **Clean Architecture** — strict layer separation (Api → Application → Domain ← Infra)
+- **Clean Architecture** — strict layer separation (Api → Application → Domain ← Data)
 - **MediatR** — CQRS-style command/query handling
 - **Specification Pattern** — composable, testable query logic
 - **Mapperly** — source-generated DTO mapping to avoid exposing entities
 - **Domain Services** — logic spanning multiple entities
-- **Custom Exceptions** — hierarchical exception structure (NotFoundException, etc.)
+- **Custom Exceptions** — hierarchical exception structure (NotFoundException, ValidationException, etc.)
 
 ## Getting Started
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 9 SDK
 - SQL Server (or update connection string for another DB)
+
+### Configuration
+
+The connection string is read from `ConnectionStrings:DefaultConnection` in
+`appsettings.json` and can be overridden by environment variable:
+
+```bash
+export ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=entity-framework-learn;User Id=sa;Password=...;TrustServerCertificate=True;"
+```
 
 ### Run
 
 ```bash
 dotnet restore
 dotnet build
-dotnet run --project src/Api/Api.csproj
+dotnet run --project Api/Api.csproj
 ```
 
 ### Run Tests
@@ -49,6 +58,49 @@ dotnet run --project src/Api/Api.csproj
 ```bash
 dotnet test
 ```
+
+## Testing Strategy
+
+The `Tests` project covers the API at three levels:
+
+| Level | Location | Scope | Database |
+|---|---|---|---|
+| **Unit** | `Tests/Unit/` | A single use case handler, dependencies mocked with Moq | None |
+| **Integration** | `Tests/Integration/` | Handler + real EF Core repository | EF Core InMemory |
+| **End-to-End** | `Tests/EndToEnd/` | Full HTTP pipeline via `WebApplicationFactory` — routing, model binding, MediatR, global exception middleware | EF Core InMemory |
+
+End-to-end tests boot the real `Program.cs` pipeline and swap the SQL Server
+registration for an isolated in-memory database, so no external database is
+required:
+
+```csharp
+services.AddDbContext<DataDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+```
+
+To exercise the API against a real database, point the connection string at a
+SQL Server instance and apply the migrations:
+
+```bash
+dotnet ef database update --project Data/Data.csproj --startup-project Api/Api.csproj
+```
+
+## Error Handling
+
+`GlobalExceptionHandlingMiddleware` maps exceptions to status codes
+consistently:
+
+| Exception | Status |
+|---|---|
+| `ValidationException` | `400 Bad Request` |
+| `NotFoundException` | `404 Not Found` |
+| `ApplicationLayerException` | `409 Conflict` |
+| `InvalidOperationException` | `409 Conflict` |
+| anything else | `500 Internal Server Error` |
+
+Controllers should let exceptions propagate to this middleware rather than
+catching them locally — a local `catch` blocks the shared mapping and risks
+serializing an `Exception` instance into the response body, which
+`System.Text.Json` cannot handle.
 
 ## Key Concepts Covered
 
@@ -59,7 +111,7 @@ dotnet test
 
 ### Clean Architecture
 - Repository interfaces in Domain layer
-- Implementations in Infra layer
+- Implementations in Data layer
 - Use cases/commands in Application layer
 
 ### MediatR + CQRS
@@ -68,8 +120,10 @@ dotnet test
 - Registered via `AddMediatR(cfg => ...)`
 
 ### Domain Services
-- Used when logic spans multiple entities (e.g., `IPostSchedulingService`)
-- Placed in `Application/Interfaces/Services`
+- Used when logic spans multiple entities or applies a cross-aggregate rule
+- Interfaces live in `Application/Interfaces/`, implementations in `Application/Services/`
+- Async by design — e.g. `IAuthorValidateService.ValidateAuthor` awaits the repository
+  rather than blocking on `.Result`, which would wrap failures in `AggregateException`
 
 ### Specification Pattern
 - `ISpecification<T>` defined in Domain
@@ -78,17 +132,25 @@ dotnet test
 
 ## API Endpoints
 
-Check `src/Api/` for controllers. Common patterns:
-- `POST /blogs` — create blog
-- `GET /blogs/{id}` — get blog
-- `POST /posts` — create post with domain validation
+Controllers live in `Api/Controllers/`. All routes are prefixed with `api/`:
+
+| Method | Route | Description |
+|---|---|---|
+| `POST` | `/api/Author` | Create an author |
+| `POST` | `/api/Blog` | Create a blog |
+| `GET` | `/api/Blog/{blogId}` | Get a blog |
+| `GET` | `/api/Blog/{blogId}/posts` | List posts for a blog |
+| `POST` | `/api/Category` | Create a category |
+| `POST` | `/api/Post` | Create a post with domain validation |
+| `POST` | `/api/Post/clone` | Clone an existing post |
+| `POST` | `/api/Post/{postId}/categories` | Reassign a post's category |
 
 ## Dependency Injection
 
 All services registered in `Program.cs`:
 ```csharp
 builder.Services.AddScoped<IBlogRepository<BlogId, Blog>, BlogRepository>();
-builder.Services.AddScoped<IBlogDomainService, BlogDomainService>();
+builder.Services.AddScoped<IBlogValidateService, BlogValidateService>();
 builder.Services.AddSingleton<DomainToDtoMapper>();
 ```
 

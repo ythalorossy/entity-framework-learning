@@ -14,9 +14,9 @@ namespace Tests.Unit.Application.UseCases.Authors;
 [TestOf(typeof(CreateAuthorHandler))]
 public class CreateAuthorHandlerTests
 {
-    private Mock<IAuthorValidateService> _authorValidateService;
-    private Mock<IAuthorRepository<AuthorId, Author>> _authorRepository;
-    private CreateAuthorHandler _handler;
+    private Mock<IAuthorValidateService> _authorValidateService = null!;
+    private Mock<IAuthorRepository<AuthorId, Author>> _authorRepository = null!;
+    private CreateAuthorHandler _handler = null!;
 
     [SetUp]
     public void SetUp()
@@ -66,10 +66,11 @@ public class CreateAuthorHandlerTests
 
         _authorValidateService
             .Setup(s => s.ValidateAuthor(It.IsAny<Author>()))
-            .Throws(new InvalidOperationException("Validation failed"));
+            .ThrowsAsync(new InvalidOperationException("Validation failed"));
 
         // Act & Assert
-        Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        var ex = Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        Assert.That(ex!.Message, Is.EqualTo("Validation failed"));
 
         _authorRepository.Verify(
             r => r.AddAuthorAsync(It.IsAny<Author>()),

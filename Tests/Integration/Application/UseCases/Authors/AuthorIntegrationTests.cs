@@ -13,9 +13,9 @@ namespace Tests.Integration.Application.UseCases.Authors;
 [TestFixture]
 public class AuthorIntegrationTests : TestDatabaseFixture
 {
-    private Mock<IAuthorValidateService> _authorValidateService;
-    private IAuthorRepository<AuthorId, Author> _authorRepository;
-    private CreateAuthorHandler _handler;
+    private Mock<IAuthorValidateService> _authorValidateService = null!;
+    private IAuthorRepository<AuthorId, Author> _authorRepository = null!;
+    private CreateAuthorHandler _handler = null!;
 
     [SetUp]
     public void Setup()
@@ -40,7 +40,7 @@ public class AuthorIntegrationTests : TestDatabaseFixture
         var savedAuthor = await context.Authors.FindAsync(result, command.Email);
 
         Assert.That(savedAuthor, Is.Not.Null);
-        Assert.That(savedAuthor.Name, Is.EqualTo(command.Name));
+        Assert.That(savedAuthor!.Name, Is.EqualTo(command.Name));
         Assert.That(savedAuthor.Email, Is.EqualTo(command.Email));
 
         _authorValidateService.Verify(s =>
@@ -51,19 +51,19 @@ public class AuthorIntegrationTests : TestDatabaseFixture
     }
 
     [Test]
-    public async Task Handle_DuplicateAuthor_ShouldThrowException()
+    public void Handle_DuplicateAuthor_ShouldThrowException()
     {
         // Arrange
         var command = new CreateAuthor("Test Author", "test@example.com");
 
         _authorValidateService
             .Setup(s => s.ValidateAuthor(It.IsAny<Author>()))
-            .Throws(new InvalidOperationException("An author with the same name and email already exists."));
+            .ThrowsAsync(new InvalidOperationException("An author with the same name and email already exists."));
 
         // Act & Assert
         var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _handler.Handle(command, CancellationToken.None));
 
-        Assert.That(ex.Message, Is.EqualTo("An author with the same name and email already exists."));
+        Assert.That(ex!.Message, Is.EqualTo("An author with the same name and email already exists."));
     }
 }

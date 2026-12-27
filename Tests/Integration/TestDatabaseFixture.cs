@@ -7,7 +7,7 @@ namespace Tests.Integration;
 
 public class TestDatabaseFixture
 {
-    private DbContextOptions<DataDbContext> Options { get; set; }
+    private DbContextOptions<DataDbContext> Options { get; set; } = null!;
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
