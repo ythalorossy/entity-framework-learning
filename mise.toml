@@ -1,5 +1,6 @@
 [tools]
 dotnet = "9"
+"dotnet:dotnet-ef" = "9"
 
 [env]
 ASPNETCORE_ENVIRONMENT = "Development"
