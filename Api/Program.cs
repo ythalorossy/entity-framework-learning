@@ -10,6 +10,7 @@ using Domain.Authors;
 using Domain.Blogs;
 using Domain.Categories;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 using Domain.Posts;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,7 +53,13 @@ var app = builder.Build();
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    // The raw OpenAPI document.
+    app.MapOpenApi();
+    // An interactive reference UI rendered from the same document.
+    app.MapScalarApiReference();
+}
 
 app.UseHttpsRedirection();
 

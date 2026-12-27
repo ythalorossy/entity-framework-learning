@@ -10,6 +10,7 @@ Learning repository for Entity Framework Core with **Domain-Driven Design (DDD)*
 | ORM | Entity Framework Core |
 | CQRS | MediatR |
 | Mapping | Mapperly |
+| API docs | Microsoft.AspNetCore.OpenApi + Scalar |
 | Architecture | Clean Architecture + DDD |
 
 ## Solution Structure
@@ -54,6 +55,24 @@ dotnet run --project Api/Api.csproj
 ```
 
 The API listens on `http://localhost:5121` by default.
+
+### API Reference
+
+In development the API serves an interactive reference generated from the
+OpenAPI document:
+
+| URL | What it is |
+|---|---|
+| `/scalar` | Scalar API reference UI — browse endpoints and try them out |
+| `/openapi/v1.json` | The raw OpenAPI 3.0 document |
+
+The document is produced by the built-in `Microsoft.AspNetCore.OpenApi`
+generator, with [Scalar](https://scalar.com/) rendering the UI from it.
+
+Responses are described with `[ProducesResponseType]`, and errors use the
+`ApiErrorResponse` shape returned by `GlobalExceptionHandlingMiddleware`.
+Add those attributes when adding an endpoint, otherwise the response will show
+up in the document without a schema.
 
 ### Try the Endpoints
 
