@@ -2,10 +2,16 @@ name: Build and Push .NET Image
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "dev"]
     paths-ignore:
       - "**.md"
   workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  # Not cancelled on purpose: a cancelled run can leave a partially pushed
+  # image behind a tag that the Flux image policies would happily select.
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
@@ -14,6 +20,7 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -32,13 +39,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Tag namespace per release line, consumed by the Flux image policies in
+      # fluxcd-k3s-homelab:
+      #   main -> prod-<timestamp>-<sha>   (entity-framework-learning-prod)
+      #   dev  -> dev-<timestamp>-<sha>    (entity-framework-learning-dev)
+      - name: Guard the release line
+        if: github.ref_name != 'dev' && github.ref_name != 'main'
+        run: |
+          echo "::error::Refusing to publish from branch '${{ github.ref_name }}': only 'main' and 'dev' are release lines."
+          exit 1
+
+      - name: Compute image tag prefix
+        id: prefix
+        run: echo "prefix=${{ github.ref_name == 'dev' && 'dev-' || 'prod-' }}" >> "$GITHUB_OUTPUT"
+
       - name: Extract Docker metadata (tags, labels)
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=sha,prefix={{date 'YYYYMMDDHHmmss' tz='UTC'}}-
+            type=sha,prefix=${{ steps.prefix.outputs.prefix }}{{date 'YYYYMMDDHHmmss' tz='UTC'}}-
             type=sha,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
 

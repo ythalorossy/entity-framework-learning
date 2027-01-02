@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["**"]
+    paths-ignore:
+      - "**.md"
+  push:
+    branches: ["main", "dev"]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.x"
+
+      - name: Restore
+        run: dotnet restore EntityFrameworkLearn.sln
+
+      # Mirrors the `mise run format:check` task.
+      - name: Verify formatting
+        run: dotnet format EntityFrameworkLearn.sln --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build EntityFrameworkLearn.sln --configuration Release --no-restore
+
+      # The integration and end to end suites run against an EF Core in memory
+      # database, so no SQL Server service is required here.
+      - name: Test
+        run: >
+          dotnet test EntityFrameworkLearn.sln
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}
+          path: ./TestResults
+          retention-days: 7
+
+  docker-build:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Validates that the Dockerfile still builds without publishing an image.
+      # The published image is built by the "Build and Push .NET Image" workflow.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
